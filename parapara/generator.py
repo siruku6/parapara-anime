@@ -4,7 +4,8 @@
 # --------------------------------------------------------
 import io
 import os
-from typing import Optional
+from pathlib import Path
+from typing import Optional, Sequence, Union
 
 # なくても動いた
 # from JSAnimation.IPython_display import display_animation
@@ -23,15 +24,25 @@ display.start()
 os.environ["DISPLAY"] = f":{display.display}"
 
 
-def _make_anim(frames: np.ndarray, interval: int) -> animation.FuncAnimation:
+Frame = Union[np.ndarray, str, os.PathLike]
+
+
+def _read_frame(frame: Frame) -> np.ndarray:
+    """Read local image paths on demand, leaving array inputs unchanged."""
+    if isinstance(frame, (str, os.PathLike)):
+        return plt.imread(Path(frame))
+    return frame
+
+
+def _make_anim(frames: Sequence[Frame], interval: int) -> animation.FuncAnimation:
     """
-    Convert a series of numpy-array-images into an animation
-    np.ndarray 型で表現された複数の画像を、アニメーションへと変換する
+    Convert image paths or NumPy arrays into an animation
+    画像ファイルのパスまたは NumPy 配列を、アニメーションへと変換する
 
     Parameters
     ------
-    frames: list[np.ndarray]
-        List of numpy-array-images
+    frames: Sequence[Frame]
+        Sequence of NumPy arrays or local image paths in playback order.
     interval: int
         Interval between frames in milliseconds
 
@@ -41,12 +52,13 @@ def _make_anim(frames: np.ndarray, interval: int) -> animation.FuncAnimation:
         Animation object
     """
 
-    plt.figure(figsize=(frames[0].shape[1] / 72.0, frames[0].shape[0] / 72.0), dpi=72)
-    patch: matplotlib.image.AxesImage = plt.imshow(frames[0])
+    first = _read_frame(frames[0])
+    plt.figure(figsize=(first.shape[1] / 72.0, first.shape[0] / 72.0), dpi=72)
+    patch: matplotlib.image.AxesImage = plt.imshow(first)
     plt.axis("off")
 
     def animate(i: int) -> None:
-        patch.set_data(frames[i])
+        patch.set_data(first if i == 0 else _read_frame(frames[i]))
 
     anim: animation.FuncAnimation = animation.FuncAnimation(
         plt.gcf(), animate, frames=len(frames), interval=interval
@@ -58,15 +70,15 @@ def _make_anim(frames: np.ndarray, interval: int) -> animation.FuncAnimation:
     return anim
 
 
-def play_anim(frames: list[np.ndarray], interval: int = 50) -> HTML:
+def play_anim(frames: Sequence[Frame], interval: int = 50) -> HTML:
     """
-    Convert a series of numpy-array-images into an animation for displaying on jupyter notebook
-    np.ndarray 型で表現された複数の画像を、jupyter notebook で描画可能な一連のアニメーションへと変換する
+    Convert image paths or NumPy arrays into an animation for displaying on jupyter notebook
+    画像ファイルのパスまたは NumPy 配列を、jupyter notebook で描画可能な一連のアニメーションへと変換する
 
     Parameters
     ------
-    frames: list[np.ndarray]
-        List of numpy-array-images
+    frames: Sequence[Frame]
+        Sequence of NumPy arrays or local image paths in playback order.
     interval: int
         Interval between frames in milliseconds
 
@@ -80,7 +92,7 @@ def play_anim(frames: list[np.ndarray], interval: int = 50) -> HTML:
 
 
 def _save(
-    frames: list[np.ndarray],
+    frames: Sequence[Frame],
     filename: str,
     extension: str,
     interval: int = 50,
@@ -120,19 +132,19 @@ def _save(
 
 
 def save_as_gif(
-    frames: list[np.ndarray],
+    frames: Sequence[Frame],
     filename: str,
     interval: int = 50,
     save_dir: Optional[str] = None,
 ) -> None:
     """
     Save a list of frames as a gif
-    np.ndarray 型で表現された複数の画像を、GIF 形式で保存する
+    画像ファイルのパスまたは NumPy 配列を、GIF 形式で保存する
 
     Parameters
     ------
-    frames: list[np.ndarray]
-        List of numpy-array-images
+    frames: Sequence[Frame]
+        Sequence of NumPy arrays or local image paths in playback order.
     filename: str
         Filename to save the gif (without extension !)
     interval: int
@@ -153,19 +165,19 @@ def save_as_gif(
 
 
 def save_as_mp4(
-    frames: list[np.ndarray],
+    frames: Sequence[Frame],
     filename: str,
     fps: int = 20,
     save_dir: Optional[str] = None,
 ) -> None:
     """
     Save a list of frames as a mp4
-    np.ndarray 型で表現された複数の画像を、MP4 形式で保存する
+    画像ファイルのパスまたは NumPy 配列を、MP4 形式で保存する
 
     Parameters
     ------
-    frames: list[np.ndarray]
-        List of numpy-array-images
+    frames: Sequence[Frame]
+        Sequence of NumPy arrays or local image paths in playback order.
     filename: str
         Filename to save the mp4 (without extension !)
     fps: int
