@@ -50,6 +50,18 @@ If you want to save a movie as `mp4`, you need to install `ffmpeg` as well.
 
 ## Usage
 
+`play_anim`, `save_as_gif` and `save_as_mp4` accept local image paths
+(strings or `pathlib.Path` objects) as well as NumPy arrays. Images are read
+as their frames are rendered, so the input files must remain available.
+
+```python
+from pathlib import Path
+from parapara.generator import save_as_gif
+
+frames = sorted(Path("images").glob("*.png"))
+save_as_gif(frames, "preview")
+```
+
 - Please, refer to the sample codes in [these notebooks](/notebooks).
 
 
